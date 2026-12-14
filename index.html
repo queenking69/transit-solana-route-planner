@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transit Solana Route Planner — what does a 0.3% base fee really cost?</title>
+<meta name="description" content="An original, unofficial planner for Transit Finance trades: 0.3% base aggregation fee maths, Solana swap vs cross-chain route decisions, and a limit-order planner.">
+<style>
+  :root{--bg:#0b1020;--card:#141b33;--ink:#eef1ff;--muted:#a7b0d6;--accent:#7c5cff;--accent2:#19c2a6;--line:#26305a}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  main{max-width:920px;margin:0 auto;padding:28px 18px 56px}
+  h1{font-size:clamp(26px,5vw,40px);line-height:1.15;margin:.2em 0}
+  h2{margin-top:1.6em} .muted{color:var(--muted)} .badge{display:inline-block;background:var(--accent);color:#fff;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+  input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0e1430;color:var(--ink);font-size:16px}
+  .big{font-size:30px;font-weight:800;color:var(--accent2)} table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{padding:8px;border-bottom:1px solid var(--line);text-align:right} th:first-child,td:first-child{text-align:left}
+  pre{white-space:pre-wrap;background:#0e1430;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto}
+  button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+  a{color:#b7a6ff} .warn{border-left:4px solid #ffb020;padding:10px 14px;background:#1d1830;border-radius:8px}
+</style>
+</head>
+<body>
+<main>
+  <span class="badge">Unofficial community planner</span>
+  <h1>Transit Solana Route Planner</h1>
+  <p class="muted">Transit is a multichain trading aggregator for swaps and cross-chain transfers across
+  <strong>31 major blockchains, including Solana</strong>, with a <strong>0.3% base aggregation trading fee</strong>.
+  This little tool turns that headline number into decisions: what the fee costs at your size, whether your
+  trade is a same-chain swap or a cross-chain route, and where a limit order actually sits versus the market.</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>1 · Fee reality check</h2>
+      <label>Trade size (USD)<input id="amount" type="number" min="1" step="any" value="250"></label>
+      <p>Base fee (0.3%): <span class="big" id="fee">–</span></p>
+      <p class="muted" id="after"></p>
+      <p class="muted" id="roundtrip"></p>
+    </section>
+
+    <section class="card">
+      <h2>2 · Swap or cross-chain?</h2>
+      <label>From chain
+        <select id="fromChain"><option>Solana</option><option>Ethereum</option><option>BNB Chain</option><option>Bitcoin</option><option>Polygon</option><option>Arbitrum</option><option>Base</option></select></label>
+      <label>To chain
+        <select id="toChain"><option>Solana</option><option selected>Base</option><option>Ethereum</option><option>BNB Chain</option><option>Bitcoin</option><option>Polygon</option><option>Arbitrum</option></select></label>
+      <label>From token<input id="fromToken" value="USDC"></label>
+      <label>To token<input id="toToken" value="USDC"></label>
+      <p id="routeKind" class="muted"></p>
+    </section>
+
+    <section class="card">
+      <h2>3 · Limit-order planner</h2>
+      <p class="muted">Transit lists limit orders on Solana, Ethereum, BNB Chain, Polygon, Robinhood Chain, Arbitrum and Base.
+      A limit order is for the price you <em>want</em>, not the price you chase.</p>
+      <label>Current price<input id="cur" type="number" step="any" value="200"></label>
+      <label>Your target price<input id="tgt" type="number" step="any" value="180"></label>
+      <p id="limitOut" class="muted"></p>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:16px">
+    <h2>What 0.3% means at common sizes</h2>
+    <table><thead><tr><th>Size</th><th>Base fee</th><th>After base fee</th><th>Round-trip fees*</th></tr></thead>
+    <tbody id="feeTable"></tbody></table>
+    <p class="muted">*Swap in and later swap back at the same 0.3% rate. The price move needed just to offset
+    both fees is about <strong>0.60%</strong> — before network fees, slippage or price impact.</p>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>Your pre-trade checklist</h2>
+    <pre id="checklist"></pre>
+    <button id="copy">Copy checklist</button>
+    <span id="copied" class="muted"></span>
+  </section>
+
+  <p class="warn" style="margin-top:18px"><strong>Read before signing:</strong> this planner only models the published
+  0.3% base aggregation fee. Your live Transit quote also reflects network/gas fees, slippage, price impact and the
+  chosen route — the received amount on the quote screen is the number that matters. This is an unofficial educational
+  tool, not financial advice, and it never connects to a wallet.</p>
+
+  <p class="muted">Built for the Superteam Earn “Create &amp; Earn with Transit” bounty. Sources: the official listing
+  (31 chains incl. Solana; 0.3% base fee; swap / bridge / limit orders / perpetuals / fiat buy / market).</p>
+</main>
+<script type="module">
+import { baseFee, roundTrip, feeTable, limitPlan, routeKind, buildChecklist } from "./calc.js";
+const $ = (id) => document.getElementById(id);
+const money = (n) => "$" + n.toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+
+function render() {
+  const amount = Math.max(1, Number($("amount").value) || 0);
+  const { fee, afterBaseFee } = baseFee(amount);
+  const rt = roundTrip(amount);
+  $("fee").textContent = money(fee);
+  $("after").textContent = `After the base fee alone: ${money(afterBaseFee)} (network fees & slippage not included).`;
+  $("roundtrip").textContent = `Round trip at 0.3% each way: ${money(rt.totalFees)} in base fees; you need roughly a ${rt.breakevenMovePct.toFixed(2)}% favourable move just to offset them.`;
+
+  const kind = routeKind($("fromChain").value, $("toChain").value);
+  $("routeKind").textContent = kind === "swap"
+    ? "Same chain on both sides → this is a swap. Compare the received amount and slippage, then sign."
+    : "Different chains → this is a cross-chain transfer/swap. Also check destination chain, estimated time, and keep the transaction hash.";
+
+  try {
+    const lp = limitPlan({ currentPrice: Number($("cur").value), targetPrice: Number($("tgt").value), amountUsd: amount });
+    $("limitOut").textContent = `Target is ${Math.abs(lp.distancePct).toFixed(1)}% ${lp.distancePct < 0 ? "below" : "above"} the current price (${lp.direction}). If it fills at ${money(amount)}, the base fee is ${money(lp.feeIfFilled)}.`;
+  } catch { $("limitOut").textContent = "Enter positive prices to plan a limit order."; }
+
+  $("checklist").textContent = buildChecklist({
+    fromChain: $("fromChain").value, toChain: $("toChain").value,
+    fromToken: $("fromToken").value || "token", toToken: $("toToken").value || "token",
+    amountUsd: amount, slippagePct: 0.5,
+  });
+}
+$("feeTable").innerHTML = feeTable().map(r =>
+  `<tr><td>${money(r.size)}</td><td>${money(r.fee)}</td><td>${money(r.afterBaseFee)}</td><td>${money(r.roundTripFees)}</td></tr>`).join("");
+document.querySelectorAll("input,select").forEach(el => el.addEventListener("input", render));
+$("copy").addEventListener("click", async () => {
+  await navigator.clipboard.writeText($("checklist").textContent);
+  $("copied").textContent = "Copied.";
+});
+render();
+</script>
+</body>
+</html>

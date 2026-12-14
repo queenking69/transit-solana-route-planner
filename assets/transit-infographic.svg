@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="Transit Solana route planner infographic">
+  <rect width="1600" height="900" fill="#0b1020"/>
+  <rect x="70" y="70" width="1460" height="760" rx="36" fill="#141b33" stroke="#26305a" stroke-width="3"/>
+  <text x="130" y="180" font-family="Arial, sans-serif" font-size="64" font-weight="bold" fill="#eef1ff">One route. 31 chains. Solana included.</text>
+  <text x="130" y="245" font-family="Arial, sans-serif" font-size="34" fill="#a7b0d6">Transit multichain aggregator — swaps + cross-chain transfers</text>
+  <g font-family="Arial, sans-serif">
+    <rect x="130" y="320" width="400" height="300" rx="24" fill="#0e1430" stroke="#7c5cff" stroke-width="3"/>
+    <text x="165" y="400" font-size="30" fill="#a7b0d6">BASE AGGREGATION FEE</text>
+    <text x="165" y="490" font-size="92" font-weight="bold" fill="#19c2a6">0.3%</text>
+    <text x="165" y="555" font-size="30" fill="#eef1ff">$250 trade → $0.75 base fee</text>
+    <text x="165" y="595" font-size="26" fill="#a7b0d6">before gas + slippage</text>
+
+    <rect x="600" y="320" width="400" height="300" rx="24" fill="#0e1430" stroke="#26305a" stroke-width="3"/>
+    <text x="635" y="400" font-size="30" fill="#a7b0d6">SOLANA EXAMPLE</text>
+    <text x="635" y="470" font-size="40" font-weight="bold" fill="#eef1ff">USDC on Solana</text>
+    <text x="635" y="530" font-size="44" fill="#7c5cff">↓ cross-chain</text>
+    <text x="635" y="595" font-size="40" font-weight="bold" fill="#eef1ff">USDC on Base</text>
+
+    <rect x="1070" y="320" width="400" height="300" rx="24" fill="#0e1430" stroke="#26305a" stroke-width="3"/>
+    <text x="1105" y="400" font-size="30" fill="#a7b0d6">ROUND-TRIP REALITY</text>
+    <text x="1105" y="490" font-size="72" font-weight="bold" fill="#ffb020">≈0.60%</text>
+    <text x="1105" y="555" font-size="28" fill="#eef1ff">move needed to offset</text>
+    <text x="1105" y="595" font-size="28" fill="#eef1ff">0.3% in + 0.3% out</text>
+  </g>
+  <text x="130" y="720" font-family="Arial, sans-serif" font-size="30" fill="#a7b0d6">Plan the route before you sign: quote → gas → slippage → destination chain.</text>
+  <text x="130" y="775" font-family="Arial, sans-serif" font-size="26" fill="#7c8bbd">Unofficial educational planner · not financial advice · live quote is the final number</text>
+</svg>
